@@ -102,9 +102,13 @@ jobs:
           api-level: ${{ matrix.api-level }}
           target: ${{ matrix.target }}
           arch: x86_64
+          # Make RFC 1112 reserved 240.0.0.0/4 unreachable in the guest kernel
+          # so address-unreachable error-mapping tests do not route via QEMU
+          # SLIRP to the runner's external network.
           script: |
-            adb shell svc wifi disable
-            adb shell svc data disable
+            adb root
+            adb wait-for-device
+            adb shell ip rule add to 240.0.0.0/4 pref 100 unreachable
             gradle :proguard_test:connectedDebugAndroidTest :test:connectedDebugAndroidTest --continue --stacktrace
 
       - name: Print test summary
